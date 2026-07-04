@@ -1,0 +1,10 @@
+{
+  "name": "aqi-satellite-tracker-root",
+  "version": "1.0.0",
+  "description": "Root configuration to start both backend and frontend concurrently",
+  "scripts": {
+    "start": "npx concurrently --names \"backend,frontend\" -c \"blue,green\" \"npm run start:backend\" \"npm run start:frontend\"",
+    "start:backend": "cd backend && uvicorn app.main:app --reload",
+    "start:frontend": "cd frontend && npm run dev"
+  }
+}

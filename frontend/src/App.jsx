@@ -2,9 +2,13 @@ import React, { useState, useEffect } from 'react';
 import ControlSidebar from './components/ControlSidebar';
 import MapDashboard from './components/MapDashboard';
 import AnalyticsPanel from './components/AnalyticsPanel';
-import { Activity, Satellite, ShieldCheck, RefreshCw } from 'lucide-react';
+import LoginSignup from './components/LoginSignup';
+import LandingPage from './components/LandingPage';
+import { Activity, Satellite, ShieldCheck, RefreshCw, LogOut, User } from 'lucide-react';
 
 export default function App() {
+  const [user, setUser] = useState(null);
+  const [currentView, setCurrentView] = useState('landing');
   const [selectedDate, setSelectedDate] = useState('2026-11-01');
   const [activePollutant, setActivePollutant] = useState('aqi');
   const [showHotspotsOnly, setShowHotspotsOnly] = useState(false);
@@ -15,6 +19,20 @@ export default function App() {
   const [correlationData, setCorrelationData] = useState(null);
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  // Check if user is logged in on mount
+  useEffect(() => {
+    const savedUser = localStorage.getItem('aqi_current_user');
+    if (savedUser) {
+      setUser(JSON.parse(savedUser));
+    }
+  }, []);
+
+  const handleLogout = () => {
+    localStorage.removeItem('aqi_current_user');
+    setUser(null);
+    setCurrentView('landing');
+  };
 
   const fetchData = async () => {
     setLoading(true);
@@ -83,8 +101,23 @@ export default function App() {
   };
 
   useEffect(() => {
-    fetchData();
-  }, [selectedDate]);
+    if (user) {
+      fetchData();
+    }
+  }, [selectedDate, user]);
+
+  // If user is not logged in, show LandingPage or Login/Signup flow
+  if (!user) {
+    if (currentView === 'landing') {
+      return <LandingPage onLaunchPortal={() => setCurrentView('login')} />;
+    }
+    return (
+      <LoginSignup 
+        onLoginSuccess={(u) => setUser(u)} 
+        onBackToHome={() => setCurrentView('landing')} 
+      />
+    );
+  }
 
   return (
     <div className="flex flex-col h-screen w-screen bg-dark-900 overflow-hidden">
@@ -115,6 +148,22 @@ export default function App() {
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
+
+          {/* Logged in User Profile & Logout */}
+          <div className="flex items-center gap-3 border-l border-dark-600 pl-4">
+            <div className="hidden md:flex flex-col text-right">
+              <span className="text-xs font-semibold text-slate-200">{user.fullName}</span>
+              <span className="text-[9px] text-slate-400">{user.email}</span>
+            </div>
+            <button 
+              onClick={handleLogout}
+              className="p-2 bg-rose-950/20 hover:bg-rose-900/40 rounded-lg border border-rose-800/30 text-rose-300 transition-colors flex items-center gap-1"
+              title="Logout"
+            >
+              <LogOut className="w-4 h-4" />
+              <span className="text-xs hidden sm:inline">Logout</span>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -151,3 +200,4 @@ export default function App() {
     </div>
   );
 }
+
